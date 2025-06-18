@@ -7,14 +7,13 @@
 hr='------------------------------------------------------------------------------------'
 SCORE=100
 FEE=0.003322
-TIMEFRAMES='1m 15m'
-STRATEGY=/home/runner/user_data/strategies/fibbo.json
+STRATEGY=user_data/strategies/fibbo.json
 HYPEROPT_PARAM=user_data/strategies/hyperopt_params.json
 EDGEFILE=user_data/config_examples/config_edge.example.json
 CONFIG=user_data/config_examples/config_exchange.example.json
 PAIRFILE=user_data/config_examples/config_pairlist.example.json
-HYPERPY=/home/runner/venv/lib/python3.11/site-packages/freqtrade/optimize/hyperopt_tools.py
-DEFAULT_BRANCH=$(curl -s -H "Authorization: token $GH_TOKEN" https://api.github.com/repos/$REMOTE_REPO | jq -r .default_branch)
+HYPERFILE=user_data/config_examples/config_hyperopt.example.json
+HYPERPY=venv/lib/python3.11/site-packages/freqtrade/optimize/hyperopt_tools.py
 
 # Define the backtesting duration (in days)
 BACKTESTING_DURATION=2  # Adjust as per your strategy
@@ -39,60 +38,72 @@ TB="$BACKTESTING_START-$TODAY"
 echo "Download Timerange: $TD"
 echo "Backtesting Timerange: $TB"
 
-echo -e "\n$hr\nTEST ENVIRONMENT\n$hr"
-printenv
+#echo -e "\n$hr\nTEST ENVIRONMENT\n$hr"
+export PATH="venv/bin:$PATH"
+#printenv
 
 hyperopt() {
 
   # Load JSON and filter by given ID
-  HYPERFILE=user_data/config_examples/config_hyperopt.example.json
   jq -c --argjson ids "[$(echo "$*" | sed 's/ /,/g')]" '.pipelines[] | select(.id as $id | $ids | index($id))' $HYPERFILE | while read -r pipeline; do
-    id=$(echo "$pipeline" | jq -r '.id')
-    days=$(echo "$pipeline" | jq -r '.days')
-    epochs=$(echo "$pipeline" | jq -r '.epochs')
-
     end_date=$(date +"%Y%m%d")
     start_date=$(date -d "$days days ago" +"%Y%m%d")
     timerange="$start_date-$end_date"
 
-    spaces=$(echo "$pipeline" | jq -r '.spaces | join(" ")')  # Space-separated
-    params=$(jq -r --arg key "$spaces" '.. | objects | select(has("span")) | .span[$key] | keys' "$HYPEROPT_PARAM")
-    all_losses=($(jq -r --arg loss "$hyperopt_loss" '[.built_in[], .custom_built[]] | map(select(. != $loss)) | [$loss] + . | .[]' $HYPERFILE))
+    id=$(echo "$pipeline" | jq -r '.id')
+    days=$(echo "$pipeline" | jq -r '.days')
+    epochs=$(echo "$pipeline" | jq -r '.epochs')
+    loss=$(echo "$pipeline" | jq -r '.hyperopt_loss')
 
-    for losses in "${all_losses[@]}"; do
-      hyperopt_loss=$(echo "$pipeline" | jq -r '.hyperopt_loss')
+    # dispatch only for main workflow 
+    if [[ "$GITHUB_JOB" == "lexering" ]]; then
+      spaces=$(echo "$pipeline" | jq -r '.spaces[]')  # One space per line
+    fi
+
+    # empty spaces if unset
+    for space in ${spaces:-}; do
+      # Extract params as raw JSON
+      #params=$(jq -c --arg key "$space" '.span[$key]' "$HYPEROPT_PARAM")
+      params=$(jq -r --arg key "$space" '.. | objects | select(has("span")) | .span[$key] | keys' "$HYPEROPT_PARAM")
+  
+      if [[ "$params" == "null" ]]; then
+        echo "Warning: No params found for space '$space'"
+        continue
+      fi
+
+      curl -s -X POST \
+        -H "Authorization: token $GH_TOKEN" \
+        -H "Accept: application/vnd.github.v3+json" \
+        -d "$(jq -n \
+          --arg ref "$DEFAULT_BRANCH" \
+          --argjson params "$params" \
+          --arg runId "$GITHUB_RUN_ID" \
+          --arg space "$space" \
+          --arg loss "$loss" \
+          '{ref: $ref, inputs: {
+           matrix_json: (
+             {
+               loss: $loss,
+               space: $space,
+               run_id: $runId,
+               params: $params
+             } | @json
+           )
+         }}')" \
+       "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/matrix.yml/dispatches"
     done
 
-    # Trigger the workflow_dispatch
-    curl -s -X POST \
-      -H "Authorization: token $GH_TOKEN" \
-      -H "Accept: application/vnd.github.v3+json" \
-      -d "$(jq -n \
-        --arg space "$spaces" \
-        --arg params "$params" \
-        --arg loss "$hyperopt_loss" \
-        --arg ref "$DEFAULT_BRANCH" \
-        '{ref: $ref, inputs: {
-          matrix_json: (
-            {
-              loss: $loss,
-              space: $space,
-              params: $params
-            } | @json
-          )
-        }}')" \
-      https://api.github.com/repos/$REMOTE_REPO/actions/workflows/matrix.yml/dispatches
- 
-    echo -e "\n$hr\nID: $id 👉 Running $hyperopt_loss\nSpaces: $spaces | Days: $days | Epochs: $epochs\n$hr"
-    freqtrade hyperopt --fee=$FEE --timerange ${start_date}-${end_date} --epochs ${epochs} -j 4 \
-      --spaces ${spaces} --ignore-missing-spaces --hyperopt-loss ${hyperopt_loss} \
+    spaces=$(echo "$pipeline" | jq -r '.spaces | join(" ")')  # Space-separated
+    echo -e "\n$hr\nID: $id 👉 Running $loss\nSpaces: $spaces | Days: $days | Epochs: $epochs\n$hr"
+    freqtrade hyperopt --timerange ${start_date}-${end_date} --epochs ${epochs} -j 4 \
+      --spaces ${spaces} --ignore-missing-spaces --hyperopt-loss ${loss} \
       --enable-protections --analyze-per-epoch  --random-state ${id} \
-      --logfile /dev/null > /dev/null 2>&1
+      --fee=$FEE --logfile /dev/null > /dev/null 2>&1
     freqtrade hyperopt-list
 
     echo -e "\n$hr\nRERUN BACKTEST\n$hr"
     freqtrade backtesting --help
-    rm -rf /home/runner/user_data/backtest_results/*
+    #rm -rf user_data/backtest_results/*
     freqtrade backtesting --fee=$FEE --timerange="$TB" --enable-protections
   
     calculate_score
@@ -112,7 +123,7 @@ hyperopt() {
 }
 
 calculate_score() {
-  local dir="/home/runner/user_data/backtest_results"
+  local dir="user_data/backtest_results"
   local latest_zip=$(ls -t "$dir/backtest-result-"*.zip 2>/dev/null | head -n 1)
   if [[ -z "$latest_zip" ]]; then
     echo "No ZIP file found in $dir"
@@ -192,24 +203,21 @@ if [[ "$1" == "listing" ]]; then
   freqtrade test-pairlist --help
   #freqtrade test-pairlist --one-column --print-json
 
-  echo -e "\n$hr\nSTRATEGIES\n$hr"
-  freqtrade list-strategies --help
-  freqtrade list-strategies
-  #freqtrade strategy-updater
-
 else
 #elif [[ "${RERUN_RUNNER}" != "true" ]]; then
 
   echo -e "\n$hr\nTEST CCXT\n$hr"
   python user_data/ft_client/test_client/test_client.py
 
-  echo -e "\n$hr\nTEST DOWNLOAD\n$hr"
-  freqtrade download-data --help
-  #freqtrade download-data --timeframes $TIMEFRAMES --timerange="$TD" --verbose
+  echo -e "\n$hr\nSTRATEGIES\n$hr"
+  freqtrade list-strategies --help
+  freqtrade list-strategies
+  #freqtrade list-strategies --recursive-strategy-search
+  #freqtrade strategy-updater
 
   echo -e "\n$hr\nLIST DATA\n$hr"
   freqtrade list-data --help
-  #freqtrade list-data
+  freqtrade list-data
 
   #echo -e "\n$hr\nSHOW EDGE\n$hr"
   #freqtrade edge --help
@@ -219,8 +227,8 @@ else
   echo -e "\n$hr\nRUN BACKTEST\n$hr"
   freqtrade backtesting --help
   cat $STRATEGY > /tmp/store.json
-  rm -rf /home/runner/user_data/backtest_results/*
-  #freqtrade backtesting --fee=$FEE --timerange="$TB" --enable-protections
+  #rm -rf user_data/backtest_results/*
+  freqtrade backtesting --fee=$FEE --timerange="$TB" --enable-protections
 
   # Scoring breakdown:
   # Winrate: 25 pts
@@ -228,14 +236,14 @@ else
   # Total profit: 25 pts
   # Drawdown ratio: 20 pts
   # Trade count bonus (capped): 5 pts
-  #calculate_score
-  #OLD_SCORE=$SCORE
-  #echo "SCORE: $OLD_SCORE"
+  calculate_score
+  OLD_SCORE=$SCORE
+  echo "SCORE: $OLD_SCORE"
 
   echo -e "\n$hr\nRUN HYPEROPT\n$hr"
   #Ref: https://www.freqtrade.io/en/stable/hyperopt
   freqtrade hyperopt --help
-  #freqtrade list-hyperoptloss && hyperopt $ID
+  freqtrade list-hyperoptloss && hyperopt $ID
 
   #echo -e "\n$hr\nANALYSIS\n$hr"
   #freqtrade backtesting-analysis --help
@@ -274,6 +282,6 @@ else
   #freqtrade plot-profit --timerange="$TB"
 
   rm -rf *.json freqtrade_pid.txt freqtrade.log /tmp/wiki /tmp/dummy
-  rm -rf /home/runner/user_data/build_helpers /home/runner/user_data/hyperopt*
+  rm -rf user_data/build_helpers user_data/hyperopt*
 
 fi

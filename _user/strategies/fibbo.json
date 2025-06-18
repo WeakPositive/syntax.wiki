@@ -7,6 +7,9 @@
       "11": 0.005,
       "20": 0
     },
+    "stoploss": {
+      "stoploss": -0.136
+    },
     "trailing": {
       "trailing_stop": true,
       "trailing_stop_positive": 0.099,
@@ -36,19 +39,16 @@
       "sell_stoch_osc": 85
     },
     "protection": {
-      "cooldown_lookback": 7,
-      "low_profit_trade_limit": 6,
-      "max_drawdown_trade_limit": 4,
-      "stop_duration": 156,
-      "trade_limit": 9,
-      "use_low_profit": true,
+      "cooldown_lookback": 44,
+      "low_profit_trade_limit": 2,
+      "max_drawdown_trade_limit": 10,
+      "stop_duration": 48,
+      "trade_limit": 3,
+      "use_low_profit": false,
       "use_max_drawdown_protection": false,
-      "use_stop_protection": true
-    },
-    "stoploss": {
-      "stoploss": -0.136
+      "use_stop_protection": false
     }
   },
   "ft_stratparam_v": 1,
-  "export_time": "2025-06-08 12:13:18.222844+00:00"
+  "export_time": "2025-06-18 17:53:51.420473+00:00"
 }

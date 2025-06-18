@@ -8,7 +8,7 @@
   "max_generated_candidates": 100,
   "max_parallel_backtest": 8,
   "built_in": ["DefaultHyperOptLoss", "ShortTradeDurHyperOptLoss", "OnlyProfitHyperOptLoss", "SharpeHyperOptLoss", "SharpeHyperOptLossDaily", "SortinoHyperOptLoss", "SortinoHyperOptLossDaily", "CalmarHyperOptLoss", "ProfitDrawDownHyperOptLoss", "MultiMetricHyperOptLoss", "MaxDrawDownHyperOptLoss", "MaxDrawDownRelativeHyperOptLoss", "MaxDrawDownPerPairHyperOptLoss"],
-  "custom_built": ["BuySpaceCombinedHyperOptLoss", "CombinedDrawDownProfitHyperOptLoss", "ComprehensiveTradeOptimizationLoss", "TradeDurDrawDownCombinedHyperOptLoss", "DefaultSpaceCombinedHyperOptLoss", "MaxDrawDownRelativeHyperOptLossWithTradePenalty", "ProfitDrawDownHyperOptLossWithTradePenalty", "ROISpaceCombinedHyperOptLoss", "SellSpaceCombinedHyperOptLoss", "SharpeSortinoCombinedHyperOptLoss", "SharpeSortinoProfitDrawdownHyperOptLoss", "TradesSpaceCombinedHyperOptLoss"],
+  "custom_built": ["CombinedDrawDownProfitHyperOptLoss", "ComprehensiveTradeOptimizationLoss", "TradeDurDrawDownCombinedHyperOptLoss", "DefaultSpaceCombinedHyperOptLoss", "MaxDrawDownRelativeHyperOptLossWithTradePenalty", "ProfitDrawDownHyperOptLossWithTradePenalty", "ROISpaceCombinedHyperOptLoss", "SellSpaceCombinedHyperOptLoss", "SharpeSortinoCombinedHyperOptLoss", "SharpeSortinoProfitDrawdownHyperOptLoss", "TradesSpaceCombinedHyperOptLoss"],
   "pipelines": [
     {
       "id": 1,
@@ -125,7 +125,7 @@
       "epochs": 11,
       "parallel_jobs": 4,
       "spaces": ["buy"],
-      "hyperopt_loss": "BuySpaceCombinedHyperOptLoss"
+      "hyperopt_loss": "MaxDrawDownPerPairHyperOptLoss"
     },
     {
       "id": 14,
@@ -341,7 +341,7 @@
       "epochs": 13,
       "parallel_jobs": 4,
       "spaces": ["sell"],
-      "hyperopt_loss": "BuySpaceCombinedHyperOptLoss"
+      "hyperopt_loss": "MaxDrawDownPerPairHyperOptLoss"
     },
     {
       "id": 38,
@@ -557,7 +557,7 @@
       "epochs": 17,
       "parallel_jobs": 4,
       "spaces": ["roi"],
-      "hyperopt_loss": "BuySpaceCombinedHyperOptLoss"
+      "hyperopt_loss": "MaxDrawDownPerPairHyperOptLoss"
     },
     {
       "id": 62,
@@ -773,7 +773,7 @@
       "epochs": 19,
       "parallel_jobs": 4,
       "spaces": ["stoploss"],
-      "hyperopt_loss": "BuySpaceCombinedHyperOptLoss"
+      "hyperopt_loss": "MaxDrawDownPerPairHyperOptLoss"
     },
     {
       "id": 86,
@@ -989,7 +989,7 @@
       "epochs": 23,
       "parallel_jobs": 4,
       "spaces": ["trailing"],
-      "hyperopt_loss": "BuySpaceCombinedHyperOptLoss"
+      "hyperopt_loss": "MaxDrawDownPerPairHyperOptLoss"
     },
     {
       "id": 110,
@@ -1205,7 +1205,7 @@
       "epochs": 29,
       "parallel_jobs": 4,
       "spaces": ["trades"],
-      "hyperopt_loss": "BuySpaceCombinedHyperOptLoss"
+      "hyperopt_loss": "MaxDrawDownPerPairHyperOptLoss"
     },
     {
       "id": 134,
@@ -1421,7 +1421,7 @@
       "epochs": 31,
       "parallel_jobs": 4,
       "spaces": ["protection"],
-      "hyperopt_loss": "BuySpaceCombinedHyperOptLoss"
+      "hyperopt_loss": "MaxDrawDownPerPairHyperOptLoss"
     },
     {
       "id": 158,
@@ -1456,7 +1456,7 @@
       "days": 11,
       "epochs": 31,
       "parallel_jobs": 4,
-      "spaces": ["protection"],
+      "spaces": ["all"],
       "hyperopt_loss": "DefaultSpaceCombinedHyperOptLoss"
     },
     {
@@ -1465,7 +1465,7 @@
       "days": 11,
       "epochs": 31,
       "parallel_jobs": 4,
-      "spaces": ["protection"],
+      "spaces": ["all"],
       "hyperopt_loss": "MaxDrawDownRelativeHyperOptLossWithTradePenalty"
     },
     {
@@ -1474,7 +1474,7 @@
       "days": 11,
       "epochs": 31,
       "parallel_jobs": 4,
-      "spaces": ["protection"],
+      "spaces": ["all"],
       "hyperopt_loss": "ProfitDrawDownHyperOptLossWithTradePenalty"
     },
     {
@@ -1483,7 +1483,7 @@
       "days": 11,
       "epochs": 31,
       "parallel_jobs": 4,
-      "spaces": ["protection"],
+      "spaces": ["all"],
       "hyperopt_loss": "ROISpaceCombinedHyperOptLoss"
     },
     {
@@ -1492,7 +1492,7 @@
       "days": 11,
       "epochs": 31,
       "parallel_jobs": 4,
-      "spaces": ["protection"],
+      "spaces": ["all"],
       "hyperopt_loss": "SellSpaceCombinedHyperOptLoss"
     },
     {
@@ -1501,7 +1501,7 @@
       "days": 11,
       "epochs": 31,
       "parallel_jobs": 4,
-      "spaces": ["protection"],
+      "spaces": ["all"],
       "hyperopt_loss": "SharpeSortinoCombinedHyperOptLoss"
     },
     {
@@ -1510,7 +1510,7 @@
       "days": 11,
       "epochs": 31,
       "parallel_jobs": 4,
-      "spaces": ["protection"],
+      "spaces": ["all"],
       "hyperopt_loss": "SharpeSortinoProfitDrawdownHyperOptLoss"
     },
     {
@@ -1519,7 +1519,79 @@
       "days": 11,
       "epochs": 31,
       "parallel_jobs": 4,
-      "spaces": ["protection"],
+      "spaces": ["all"],
+      "hyperopt_loss": "TradesSpaceCombinedHyperOptLoss"
+    },
+    {
+      "id": 169,
+      "description": "Comprehensive optimization with all parameters (last 180 days)",
+      "days": 11,
+      "epochs": 31,
+      "parallel_jobs": 4,
+      "spaces": ["all"],
+      "hyperopt_loss": "DefaultSpaceCombinedHyperOptLoss"
+    },
+    {
+      "id": 170,
+      "description": "Comprehensive optimization with all parameters (last 180 days)",
+      "days": 11,
+      "epochs": 31,
+      "parallel_jobs": 4,
+      "spaces": ["all"],
+      "hyperopt_loss": "MaxDrawDownRelativeHyperOptLossWithTradePenalty"
+    },
+    {
+      "id": 171,
+      "description": "Comprehensive optimization with all parameters (last 180 days)",
+      "days": 11,
+      "epochs": 31,
+      "parallel_jobs": 4,
+      "spaces": ["all"],
+      "hyperopt_loss": "ProfitDrawDownHyperOptLossWithTradePenalty"
+    },
+    {
+      "id": 172,
+      "description": "Comprehensive optimization with all parameters (last 180 days)",
+      "days": 11,
+      "epochs": 31,
+      "parallel_jobs": 4,
+      "spaces": ["all"],
+      "hyperopt_loss": "ROISpaceCombinedHyperOptLoss"
+    },
+    {
+      "id": 173,
+      "description": "Comprehensive optimization with all parameters (last 180 days)",
+      "days": 11,
+      "epochs": 31,
+      "parallel_jobs": 4,
+      "spaces": ["all"],
+      "hyperopt_loss": "SellSpaceCombinedHyperOptLoss"
+    },
+    {
+      "id": 174,
+      "description": "Comprehensive optimization with all parameters (last 180 days)",
+      "days": 11,
+      "epochs": 31,
+      "parallel_jobs": 4,
+      "spaces": ["all"],
+      "hyperopt_loss": "SharpeSortinoCombinedHyperOptLoss"
+    },
+    {
+      "id": 175,
+      "description": "Comprehensive optimization with all parameters (last 180 days)",
+      "days": 11,
+      "epochs": 31,
+      "parallel_jobs": 4,
+      "spaces": ["all"],
+      "hyperopt_loss": "SharpeSortinoProfitDrawdownHyperOptLoss"
+    },
+    {
+      "id": 176,
+      "description": "Comprehensive optimization with all parameters (last 180 days)",
+      "days": 11,
+      "epochs": 31,
+      "parallel_jobs": 4,
+      "spaces": ["all"],
       "hyperopt_loss": "TradesSpaceCombinedHyperOptLoss"
     }
   ]
